@@ -16,4 +16,5 @@ Dacă primești eroarea 429, quota gratuită pentru Google Search grounding e ep
 
 18+. Pariurile pot crea dependență.
 
+Opțional: secretul `API_FOOTBALL_KEY` (api-football.com) are prioritate; dacă planul gratuit nu acoperă sezonul curent, scriptul trece singur la ESPN.
 Meciurile sunt reale: se citesc de la ESPN, cu TheSportsDB ca rezervă (ambele gratuite, fără cheie) și AI-ul poate alege doar dintre ele. Pe site, panoul „Generează acum” folosește cheia ta Gemini direct din browser (rămâne în localStorage, nu ajunge în repo).

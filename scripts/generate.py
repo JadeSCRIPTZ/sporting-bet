@@ -87,10 +87,38 @@ def sportsdb(now):
     return (top if len(top) >= 5 else rows)[:60]
 
 
+def apifootball(now):
+    """Opțional: API-Football (secret API_FOOTBALL_KEY). Planul gratuit pare să nu acopere sezonul curent."""
+    key = os.environ.get("API_FOOTBALL_KEY")
+    if not key:
+        return []
+    try:
+        res = call(f"https://v3.football.api-sports.io/fixtures?date={now:%Y-%m-%d}&timezone=Europe/Bucharest",
+                   headers={"x-apisports-key": key})
+    except ApiError as e:
+        print("API-Football indisponibil:", e, file=sys.stderr)
+        return []
+    if res.get("errors"):
+        print("API-Football:", res["errors"], file=sys.stderr)
+        return []
+    rows = []
+    for e in res.get("response", []):
+        try:
+            t = datetime.fromisoformat(e["fixture"]["date"]).astimezone(TZ)
+            r = (t, dict(match=f'{e["teams"]["home"]["name"]} - {e["teams"]["away"]["name"]}',
+                         league=e["league"]["name"], kickoff=f"{t:%H:%M}"))
+            ok = e["fixture"]["status"]["short"] == "NS" and t > now and any(k in r[1]["league"] for k in TOP + ("Liga I",))
+        except (KeyError, ValueError):
+            continue
+        if ok:
+            rows.append(r)
+    return rows
+
+
 def fixtures(now):
     """Meciuri reale rămase azi, de la ESPN (API public, fără cheie)."""
-    rows = []
-    for code, name in LEAGUES.items():
+    rows = apifootball(now)
+    for code, name in ({} if rows else LEAGUES).items():
         try:
             res = call(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{code}/scoreboard?dates={now:%Y%m%d}")
         except ApiError:
