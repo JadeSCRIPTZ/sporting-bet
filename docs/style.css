@@ -1,0 +1,47 @@
+:root{--ink:#0F1B2D;--ink2:#17283F;--line:#2A3E5B;--text:#E8EEF7;--muted:#9FB0C8;--paper:#EEF0F2;--pt:#1A2230;--pm:#566074;--pl:#B8BFCB;--yellow:#FFD23F;--win:#157A46;--lose:#B3261E;--void:#5E6A7D;--disp:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;--body:"Instrument Sans",system-ui,sans-serif;--mono:"DM Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--text);font:16px/1.5 var(--body)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header{position:relative;overflow:hidden;padding:48px 0 24px}
+header::before{content:"";position:absolute;width:560px;height:560px;border:2px solid rgba(255,255,255,.07);border-radius:50%;right:-140px;top:-300px}
+h1{font:900 clamp(3.2rem,10vw,7rem)/.9 var(--disp);margin:0}
+header p{color:var(--muted);max-width:50ch;margin:12px 0 0}
+h2{font:700 1.9rem/1.1 var(--disp);margin:0}
+.head{display:flex;gap:16px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;margin:28px 0 16px}
+button{font:inherit;cursor:pointer}
+.link{background:none;border:0;color:var(--yellow);text-decoration:underline;padding:4px}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.banner{background:var(--ink2);border-left:4px solid var(--yellow);padding:12px 16px;margin:0 0 20px}
+.slips{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:28px;align-items:start}
+.sw{filter:drop-shadow(0 14px 18px rgba(0,0,0,.4))}
+.slip{background:var(--paper);color:var(--pt);font:14px/1.45 var(--mono);padding:20px 18px 36px;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/20px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/20px 100%}
+@media (prefers-reduced-motion:no-preference){.slip{animation:print .7s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*.15s)}}
+@keyframes print{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sn{font:900 2.3rem/1 var(--disp);margin:0}
+.chip{font-size:12px;border:1.5px solid currentColor;padding:1px 7px;border-radius:3px}
+.sh .chip{transform:rotate(-3deg)}
+.won{color:var(--win)}.lost{color:var(--lose)}.void,.pending{color:var(--void)}
+.sum{color:var(--pm);margin:6px 0 0}
+ul{list-style:none;margin:14px 0 0;padding:0}
+.sel{border-top:1px dashed var(--pl);padding-top:12px;margin-top:12px}
+.meta{display:flex;justify-content:space-between;gap:8px;color:var(--pm);font-size:12px}
+.m{font-weight:500;margin:2px 0}
+.pick{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.odds{font:700 1.7rem/1 var(--disp)}
+.bar{height:3px;background:var(--pl);margin:6px 0}.bar i{display:block;height:100%;width:var(--w);background:var(--pt)}
+details{font-size:13px;color:var(--pm)}summary{cursor:pointer;color:var(--pt)}details p{margin:6px 0}
+.res{margin:4px 0 0;font-weight:500}
+.tot{background:var(--pt);color:#fff;margin:16px -18px 0;padding:12px 18px;display:flex;justify-content:space-between;align-items:end}
+.tot b{font:900 2.9rem/1 var(--disp);color:var(--yellow)}
+.tot small{display:block;font-size:12px;color:#C9D2E0}
+.sources{color:var(--muted);font-size:14px;margin-top:22px}.sources a{color:var(--text)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.st{background:var(--ink2);padding:14px 16px;border-radius:6px}
+.st b{font:900 2.4rem/1 var(--disp);display:block}.st span{color:var(--muted);font-size:14px}
+.day{display:grid;grid-template-columns:170px 1fr;gap:6px 16px;padding:12px 0;border-top:1px solid var(--line);width:100%;background:none;color:inherit;border-left:0;border-right:0;border-bottom:0;text-align:left}
+.day:hover{background:var(--ink2)}
+.day div{display:flex;flex-wrap:wrap;gap:6px 20px}
+.day .won{color:#4FD18B}.day .lost{color:#FF7B73}.day .void,.day .pending{color:var(--muted)}
+footer{color:var(--muted);font-size:14px;padding:40px 20px 56px;max-width:78ch;margin:0 auto 0 max(0px,calc((100% - 1120px)/2))}
+@media(max-width:560px){.day{grid-template-columns:1fr}}
