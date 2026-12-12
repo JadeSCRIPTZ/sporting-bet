@@ -58,53 +58,66 @@ def ask(prompt):
     raise ApiError("Modelul nu a întors JSON valid.")
 
 
+LEAGUES = {"eng.1": "Premier League", "esp.1": "La Liga", "ita.1": "Serie A", "ger.1": "Bundesliga", "fra.1": "Ligue 1",
+           "ned.1": "Eredivisie", "por.1": "Liga Portugal", "rou.1": "SuperLiga", "tur.1": "Süper Lig",
+           "uefa.champions": "Champions League", "uefa.europa": "Europa League", "uefa.europa.conf": "Conference League",
+           "eng.2": "Championship"}
+
+
 def fixtures(now):
-    """Opțional: meciuri reale de la football-data.org (secret FOOTBALL_DATA_KEY)."""
-    key = os.environ.get("FOOTBALL_DATA_KEY")
-    if not key:
-        return ""
-    d = now.date()
-    try:
-        res = call(f"https://api.football-data.org/v4/matches?dateFrom={d}&dateTo={d + timedelta(days=1)}",
-                   headers={"X-Auth-Token": key})
-    except ApiError as e:
-        print("football-data indisponibil:", e, file=sys.stderr)
-        return ""
+    """Meciuri reale rămase azi, de la ESPN (API public, fără cheie)."""
     rows = []
-    for m in res.get("matches", []):
-        t = datetime.fromisoformat(m["utcDate"].replace("Z", "+00:00")).astimezone(TZ)
-        if t.date() == d:
-            rows.append(f'{t:%H:%M} | {m["competition"]["name"]} | {m["homeTeam"]["name"]} - {m["awayTeam"]["name"]}')
-    return "\n".join(sorted(rows))
+    for code, name in LEAGUES.items():
+        try:
+            res = call(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{code}/scoreboard?dates={now:%Y%m%d}")
+        except ApiError:
+            continue
+        for e in res.get("events", []):
+            try:
+                c = e["competitions"][0]["competitors"]
+                h = next(x for x in c if x["homeAway"] == "home")["team"]["displayName"]
+                a = next(x for x in c if x["homeAway"] == "away")["team"]["displayName"]
+                t = datetime.fromisoformat(e["date"].replace("Z", "+00:00")).astimezone(TZ)
+            except (KeyError, StopIteration, ValueError):
+                continue
+            if e.get("status", {}).get("type", {}).get("state") == "pre" and t.date() == now.date() and t > now:
+                rows.append((t, dict(match=f"{h} - {a}", league=name, kickoff=f"{t:%H:%M}")))
+    return {f"f{i}": r for i, (_, r) in enumerate(sorted(rows, key=lambda x: x[0]), 1)}
 
 
 def generate(now):
     fx = fixtures(now)
-    src = ("Alege DOAR din aceste meciuri de azi (ora României):\n" + fx) if fx else \
-        "Caută pe web meciurile de fotbal de azi (ligi mari, Liga 1, cupe europene și naționale, echipe naționale)."
-    prompt = f"""Azi este {now:%Y-%m-%d}, ora {now:%H:%M} (România). {src}
+    print(f"Meciuri reale găsite: {len(fx)}")
+    day = {"date": f"{now:%Y-%m-%d}", "generated_at": now.isoformat(timespec="seconds"), "model": MODEL,
+           "note": "", "tickets": [], "sources": []}
+    if not fx:
+        day["note"] = "Azi nu mai sunt meciuri în ligile urmărite."
+        return day
+    lst = "\n".join(f'{k} | {v["kickoff"]} | {v["league"]} | {v["match"]}' for k, v in fx.items())
+    prompt = f"""Azi este {now:%Y-%m-%d}, ora {now:%H:%M} (România). Alege DOAR din aceste meciuri reale, citând id-ul în "fixture":
+{lst}
 Cercetează pe web pentru fiecare meci ales: forma recentă, absențe, istoric direct, clasament, motivație și cote orientative.
 Creează 3 bilete: "safe" (2-3 selecții, cota totală ~2), "balanced" (3-4 selecții, ~5), "ambitious" (4-6 selecții, ~12).
-Reguli: doar meciuri care încep după ora de acum; un singur pariu per meci într-un bilet; piețe: 1X2, dublă șansă, goluri peste/sub, ambele marchează; "confidence" = probabilitatea ta REALĂ (1-95), fără optimism; "odds_estimated" true dacă nu ai găsit cota pe o pagină; "reasoning" = 1-2 propoziții cu fapte concrete. Dacă nu sunt meciuri bune, întoarce mai puține bilete și explică în "note".
-Format: {{"note":"","tickets":[{{"id":"safe","summary":"...","selections":[{{"match":"Echipa A - Echipa B","league":"...","kickoff":"HH:MM","market":"Dublă șansă","pick":"1X","odds":1.3,"odds_estimated":true,"confidence":80,"reasoning":"..."}}]}}]}}"""
+Reguli: un singur pariu per meci într-un bilet; piețe: 1X2, dublă șansă, goluri peste/sub, ambele marchează; "confidence" = probabilitatea ta REALĂ (1-95), fără optimism; "odds_estimated" true dacă nu ai găsit cota pe o pagină; "reasoning" = 1-2 propoziții cu fapte concrete. Dacă nu sunt meciuri bune, întoarce mai puține bilete și explică în "note".
+Format: {{"note":"","tickets":[{{"id":"safe","summary":"...","selections":[{{"fixture":"f1","market":"Dublă șansă","pick":"1X","odds":1.3,"odds_estimated":true,"confidence":80,"reasoning":"..."}}]}}]}}"""
     data, srcs = ask(prompt)
     tickets = {}
     for t in data.get("tickets", []):
         tid, sels = t.get("id"), []
         for s in t.get("selections", []):
             try:
-                o = dict(id=f"{tid}-{len(sels) + 1}", match=str(s["match"]).strip(), league=str(s.get("league", ""))[:60],
-                         kickoff=str(s.get("kickoff", ""))[:5], market=str(s.get("market", ""))[:40],
+                f = fx[s["fixture"]]  # meciul vine din date reale, nu din model
+                o = dict(id=f"{tid}-{len(sels) + 1}", **f, market=str(s.get("market", ""))[:40],
                          pick=str(s["pick"]).strip()[:60], odds=round(float(s["odds"]), 2),
                          odds_estimated=bool(s.get("odds_estimated", True)),
                          confidence=max(1, min(95, int(float(s["confidence"])))),
                          reasoning=str(s.get("reasoning", ""))[:400], result="pending", score="")
             except (KeyError, TypeError, ValueError):
                 continue
-            if o["odds"] >= 1.01 and o["match"] and o["pick"] and all(o["match"].lower() != x["match"].lower() for x in sels):
+            if o["odds"] >= 1.01 and o["pick"] and all(o["match"] != x["match"] for x in sels):
                 sels.append(o)
         if tid in NAMES and sels and tid not in tickets:
-            odds = prob = 1.0  # cota și probabilitatea se calculează în cod, nu de model
+            odds = prob = 1.0
             for s in sels:
                 odds *= s["odds"]
                 prob *= s["confidence"] / 100
@@ -113,9 +126,9 @@ Format: {{"note":"","tickets":[{{"id":"safe","summary":"...","selections":[{{"ma
     seen = {}
     for s in srcs:
         seen.setdefault(s["url"], s)
-    return {"date": f"{now:%Y-%m-%d}", "generated_at": now.isoformat(timespec="seconds"), "model": MODEL,
-            "note": str(data.get("note", ""))[:400], "tickets": [tickets[k] for k in NAMES if k in tickets],
-            "sources": list(seen.values())[:8]}
+    day.update(note=str(data.get("note", ""))[:400], tickets=[tickets[k] for k in NAMES if k in tickets],
+               sources=list(seen.values())[:8])
+    return day
 
 
 def status(t):

@@ -35,7 +35,6 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
           FORCE: ${{ inputs.force && '1' || '0' }}
         run: python scripts/generate.py
       - name: Salvează datele

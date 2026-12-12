@@ -20,6 +20,11 @@
 <main class="wrap">
   <section aria-labelledby="day-title">
     <div class="head"><h2 id="day-title">Se încarcă</h2><button id="back" class="link" hidden>Înapoi la ultima zi</button></div>
+    <details class="gen"><summary>Generează acum</summary>
+      <p>Cheia Gemini rămâne doar în browserul tău. O iei gratuit de la aistudio.google.com/apikey.</p>
+      <input id="key" type="password" placeholder="Cheie Gemini" autocomplete="off" aria-label="Cheie Gemini">
+      <button id="go">Generează biletele</button> <span id="gstat" role="status"></span>
+    </details>
     <p id="banner" class="banner" hidden></p>
     <div id="slips" class="slips" aria-live="polite"></div>
     <p id="sources" class="sources"></p>
