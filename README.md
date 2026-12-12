@@ -16,4 +16,4 @@ Dacă primești eroarea 429, quota gratuită pentru Google Search grounding e ep
 
 18+. Pariurile pot crea dependență.
 
-Meciurile sunt reale: se citesc de la ESPN (fără cheie) și AI-ul poate alege doar dintre ele. Pe site, panoul „Generează acum” folosește cheia ta Gemini direct din browser (rămâne în localStorage, nu ajunge în repo).
+Meciurile sunt reale: se citesc de la ESPN, cu TheSportsDB ca rezervă (ambele gratuite, fără cheie) și AI-ul poate alege doar dintre ele. Pe site, panoul „Generează acum” folosește cheia ta Gemini direct din browser (rămâne în localStorage, nu ajunge în repo).

@@ -64,6 +64,29 @@ LEAGUES = {"eng.1": "Premier League", "esp.1": "La Liga", "ita.1": "Serie A", "g
            "eng.2": "Championship"}
 
 
+TOP = ("Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "Champions", "Europa", "Conference",
+       "Eredivisie", "Primeira", "Romanian", "Super Lig", "Championship")
+
+
+def sportsdb(now):
+    """Sursă de rezervă: TheSportsDB (gratuit, cheia publică 3)."""
+    try:
+        res = call(f"https://www.thesportsdb.com/api/v1/json/3/eventsday.php?d={now:%Y-%m-%d}&s=Soccer")
+    except ApiError:
+        return []
+    rows = []
+    for e in res.get("events") or []:
+        try:
+            t = datetime.fromisoformat(f'{e["dateEvent"]}T{e["strTime"][:8]}+00:00').astimezone(TZ)
+            r = (t, dict(match=f'{e["strHomeTeam"]} - {e["strAwayTeam"]}', league=e["strLeague"], kickoff=f"{t:%H:%M}"))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if t.date() == now.date() and t > now:
+            rows.append(r)
+    top = [r for r in rows if any(k in r[1]["league"] for k in TOP)]
+    return (top if len(top) >= 5 else rows)[:60]
+
+
 def fixtures(now):
     """Meciuri reale rămase azi, de la ESPN (API public, fără cheie)."""
     rows = []
@@ -82,6 +105,7 @@ def fixtures(now):
                 continue
             if e.get("status", {}).get("type", {}).get("state") == "pre" and t.date() == now.date() and t > now:
                 rows.append((t, dict(match=f"{h} - {a}", league=name, kickoff=f"{t:%H:%M}")))
+    rows = rows or sportsdb(now)
     return {f"f{i}": r for i, (_, r) in enumerate(sorted(rows, key=lambda x: x[0]), 1)}
 
 

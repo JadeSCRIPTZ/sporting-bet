@@ -53,7 +53,7 @@
   const NM = { safe: "Sigur", balanced: "Echilibrat", ambitious: "Ambițios" };
   const generate = async (key) => {
     const now = new Date(), day = ro(now); let fails = 0;
-    const rows = (await Promise.all(Object.entries(LG).map(async ([c, n]) => {
+    let rows = (await Promise.all(Object.entries(LG).map(async ([c, n]) => {
       try {
         const r = await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${c}/scoreboard?dates=${day.replaceAll("-", "")}`)).json();
         return (r.events || []).flatMap((e) => { try {
@@ -62,7 +62,11 @@
         } catch { return []; } });
       } catch { fails++; return []; }
     }))).flat().sort((x, y) => x.kickoff.localeCompare(y.kickoff));
-    if (fails === Object.keys(LG).length) throw new Error("Nu pot citi meciurile de la ESPN din browser.");
+    if (!rows.length) { try { // sursă de rezervă: TheSportsDB (gratuit)
+      const r = await (await fetch(`https://www.thesportsdb.com/api/v1/json/3/eventsday.php?d=${day}&s=Soccer`)).json(), all = (r.events || []).flatMap((e) => { const d = new Date(`${e.dateEvent}T${(e.strTime || "").slice(0, 8)}Z`); return d > now && ro(d) === day ? [{ match: `${e.strHomeTeam} - ${e.strAwayTeam}`, league: e.strLeague, kickoff: hm(d) }] : []; }), top = all.filter((x) => /Premier League|La Liga|Serie A|Bundesliga|Ligue 1|Champions|Europa|Conference|Eredivisie|Primeira|Romanian|Super Lig|Championship/.test(x.league));
+      rows = (top.length >= 5 ? top : all).sort((x, y) => x.kickoff.localeCompare(y.kickoff)).slice(0, 60); fails = 0;
+    } catch {} }
+    if (fails === Object.keys(LG).length) throw new Error("Nu pot citi meciurile din browser (ESPN și TheSportsDB).");
     const out = { date: day, generated_at: now.toISOString(), model: "gemini-2.5-flash", note: "", tickets: [], sources: [], local: true };
     if (!rows.length) { out.note = "Azi nu mai sunt meciuri în ligile urmărite."; return out; }
     const fx = Object.fromEntries(rows.map((r, i) => ["f" + (i + 1), r]));
