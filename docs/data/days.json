@@ -1,6 +1,14 @@
 {
- "updated": "2026-12-24T16:11:07+02:00",
+ "updated": "2026-12-25T16:08:10+02:00",
  "days": [
+  {
+   "date": "2026-12-25",
+   "generated_at": "2026-12-25T16:08:10+02:00",
+   "model": "gemini-2.5-flash",
+   "note": "Azi nu mai sunt meciuri în ligile urmărite.",
+   "tickets": [],
+   "sources": []
+  },
   {
    "date": "2026-12-24",
    "generated_at": "2026-12-24T16:11:07+02:00",
